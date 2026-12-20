@@ -36,6 +36,12 @@ const SEKOLAH = {
 // Perkongsian fail eviden: 'DOMAIN' = sesiapa dalam DELIMa yang ada pautan boleh lihat,
 // 'ANYONE' = sesiapa yang ada pautan, 'TIADA' = tidak diubah.
 const KONGSI = 'DOMAIN';
+
+// Kemas kini sistem dari GitHub (repo awam). Fail dalam folder src/ menggantikan kod projek ini.
+const GITHUB_REPO = 'sekolah-3481-cm1/BidangSainsMatematik';
+const GITHUB_CAWANGAN = 'main';
+const FAIL_GITHUB = ['Code.gs', 'Index.html', 'Lihat.html', 'Logo.html', 'appsscript.json'];
+const DEPLOYMENT_ID = 'AKfycbzhHIo7rVn0tYCMicKPiRJ9iixnwAqUCskotBGab_tZxWN7t1caeEglU6DcrKoWTTQq';
 const SAIZ_MAKS_MB = 20;
 const JENIS_DIBENARKAN = /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|jpg|jpeg|png)$/i;
 const JENIS_GAMBAR = /\.(jpg|jpeg|png)$/i;
@@ -982,6 +988,83 @@ function kunci_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/* =====================================================================
+ *  KEMAS KINI DARI GITHUB (tanpa clasp)
+ *  Sekali sahaja: hidupkan "Google Apps Script API" di https://script.google.com/home/usersettings
+ *  (akaun pemilik projek), kemudian jalankan kemasKiniDariGitHub() dari editor dan benarkan akses.
+ *  Selepas itu Admin boleh klik "🔄 Kemas kini sistem dari GitHub" dalam web app.
+ * ===================================================================== */
+
+function kemasKiniDariGitHub() {
+  pastikanAdmin_();
+  return kunci_(() => {
+    const gh = { headers: { 'User-Agent': NAMA_SISTEM, Accept: 'application/vnd.github+json' }, muteHttpExceptions: true };
+    const rc = UrlFetchApp.fetch('https://api.github.com/repos/' + GITHUB_REPO + '/commits/' + GITHUB_CAWANGAN, gh);
+    if (rc.getResponseCode() !== 200) throw new Error('Tidak dapat membaca repo GitHub (' + rc.getResponseCode() + ').');
+    const commit = JSON.parse(rc.getContentText());
+    const sha = commit.sha;
+
+    const baru = FAIL_GITHUB.map(n => {
+      const r = UrlFetchApp.fetch('https://raw.githubusercontent.com/' + GITHUB_REPO + '/' + sha + '/src/' + encodeURIComponent(n), { muteHttpExceptions: true });
+      if (r.getResponseCode() !== 200) throw new Error('Fail src/' + n + ' tiada di GitHub (' + r.getResponseCode() + ').');
+      const src = r.getContentText();
+      if (n === 'appsscript.json') JSON.parse(src); // pastikan manifest sah
+      return { name: n.replace(/\.(gs|html|json)$/i, ''), type: /\.gs$/i.test(n) ? 'SERVER_JS' : /\.html$/i.test(n) ? 'HTML' : 'JSON', source: src };
+    });
+
+    const api = 'https://script.googleapis.com/v1/projects/' + ScriptApp.getScriptId();
+    const panggil = (kaedah, url, data) => {
+      const o = { method: kaedah, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+      if (data) { o.contentType = 'application/json'; o.payload = JSON.stringify(data); }
+      const r = UrlFetchApp.fetch(api + url, o);
+      const t = r.getContentText();
+      if (r.getResponseCode() >= 300) {
+        if (/has not been used|is disabled|User has not enabled the Apps Script API/i.test(t))
+          throw new Error('Google Apps Script API belum dihidupkan. Hidupkan di https://script.google.com/home/usersettings (akaun pemilik projek), tunggu 2 minit, kemudian cuba semula.');
+        throw new Error('Apps Script API ' + kaedah + ' ' + url + ' gagal (' + r.getResponseCode() + '): ' + t.slice(0, 300));
+      }
+      return t ? JSON.parse(t) : {};
+    };
+
+    // Kekalkan fail projek yang tiada di GitHub.
+    const semasa = panggil('get', '/content').files || [];
+    const namaBaru = baru.map(f => f.name);
+    const fail = baru.concat(semasa.filter(f => namaBaru.indexOf(f.name) < 0).map(f => ({ name: f.name, type: f.type, source: f.source })));
+    panggil('put', '/content', { files: fail });
+
+    const ringkas = sha.slice(0, 7);
+    const ver = panggil('post', '/versions', { description: 'GitHub ' + ringkas + ' · ' + sekarang_() });
+
+    const m = String(ScriptApp.getService().getUrl() || '').match(/\/s\/([-\w]+)\/exec/);
+    const depId = m ? m[1] : DEPLOYMENT_ID;
+    panggil('put', '/deployments/' + depId, { deploymentConfig: {
+      scriptId: ScriptApp.getScriptId(), versionNumber: ver.versionNumber, manifestFileName: 'appsscript',
+      description: 'GitHub ' + ringkas + ' · ' + sekarang_() } });
+
+    const hasil = { commit: ringkas, mesej: String((commit.commit && commit.commit.message) || '').split('\n')[0],
+      versi: ver.versionNumber, pada: sekarang_(), oleh: emel_() };
+    PropertiesService.getScriptProperties().setProperty('kemaskiniGitHub', JSON.stringify(hasil));
+    Logger.log('Dikemas kini ke commit ' + ringkas + ' (versi ' + ver.versionNumber + '): ' + hasil.mesej);
+    return hasil;
+  });
+}
+
+/** Maklumat kemas kini terakhir + commit terbaru di GitHub (untuk paparan Admin). */
+function getStatusGitHub() {
+  pastikanAdmin_();
+  const akhir = json_(PropertiesService.getScriptProperties().getProperty('kemaskiniGitHub'), null);
+  let terkini = null;
+  try {
+    const r = UrlFetchApp.fetch('https://api.github.com/repos/' + GITHUB_REPO + '/commits/' + GITHUB_CAWANGAN,
+      { headers: { 'User-Agent': NAMA_SISTEM }, muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) {
+      const c = JSON.parse(r.getContentText());
+      terkini = { commit: c.sha.slice(0, 7), mesej: String(c.commit.message).split('\n')[0] };
+    }
+  } catch (e) {}
+  return { akhir: akhir, terkini: terkini, repoUrl: 'https://github.com/' + GITHUB_REPO };
 }
 
 function sekarang_() { return Utilities.formatDate(new Date(), ZON, 'dd/MM/yyyy HH:mm'); }

@@ -548,9 +548,11 @@ function lukisPengguna(u){
   document.getElementById('utama').innerHTML=
     '<div class="panel"><h2>Urus Panitia &amp; Pengguna</h2><div class="sub">Tambah, edit atau padam Panitia, Ketua Panitia, Guru dan Admin. Perubahan disimpan terus ke sheet <b>Panitia Sains Matematik</b> dan berkuat kuasa serta-merta.</div>'+
     '<div class="alat"><a class="btn" target="_blank" href="'+esc(u.sheetUrl)+'">📊 Buka sheet</a><a class="btn" target="_blank" href="'+esc(u.rootUrl)+'">📁 MyBidangScMath</a><a class="btn" target="_blank" href="'+esc(u.folderFailUrl)+'">📁 FAIL PANITIA</a><a class="btn" target="_blank" href="'+esc(u.folderGambarUrl)+'">🖼️ GAMBAR</a>'+
-    '<button onclick="muatSemulaPengguna()">↻ Muat semula</button><button onclick="selaraskan()">🔐 Beri akses folder Drive ('+esc(T)+')</button></div>'+
+    '<button onclick="muatSemulaPengguna()">↻ Muat semula</button><button onclick="selaraskan()">🔐 Beri akses folder Drive ('+esc(T)+')</button><button class="utama" onclick="kemasKiniGitHub()">🔄 Kemas kini sistem dari GitHub</button></div>'+
+    '<div class="sub" id="statusGH" style="margin:0 0 8px">Menyemak versi GitHub…</div>'+
     '<div class="sub" style="margin:0">Peranan: <span class="peranan ADMIN">ADMIN</span> akses semua · <span class="peranan KP">KETUA PANITIA</span> lihat &amp; sunting panitia sendiri · <span class="peranan GURU">GURU</span> lihat panitia subjek sendiri.</div></div>'+
     tPanitia+tGuru+tAdmin;
+  semakGitHub();
 }
 
 /* ---------- Ketua Panitia: urus guru panitia ---------- */
@@ -657,6 +659,24 @@ function editPanitiaIni(){
     var x=u.panitia.filter(function(p){return p.panitia===P;})[0];
     if(x) bukaBorang('panitia',x.baris); else toast('Panitia tidak dijumpai.');
   }).withFailureHandler(gagal).getPengguna();
+}
+function semakGitHub(){
+  google.script.run.withSuccessHandler(function(s){
+    var el=document.getElementById('statusGH'); if(!el) return;
+    var a=s.akhir, t=s.terkini;
+    el.innerHTML='GitHub: <a target="_blank" href="'+esc(s.repoUrl)+'">'+esc(s.repoUrl.replace('https://github.com/',''))+'</a> · '+
+      (t?'terkini <b>'+esc(t.commit)+'</b> ('+esc(t.mesej)+')':'tidak dapat disemak')+' · '+
+      (a?'sistem ini <b>'+esc(a.commit)+'</b>, dikemas kini '+esc(a.pada):'belum pernah dikemas kini dari GitHub')+
+      (t&&a&&t.commit!==a.commit?' · <b style="color:#b45309">Ada kemas kini baharu</b>':(t&&a?' · <span style="color:#15803d">✓ Terkini</span>':''));
+  }).withFailureHandler(function(){var el=document.getElementById('statusGH');if(el)el.textContent='';}).getStatusGitHub();
+}
+function kemasKiniGitHub(){
+  if(!confirm('Kemas kini sistem dengan kod terkini dari GitHub?\n\nKod projek akan diganti dengan folder src/ di GitHub dan web app dideploy semula (URL kekal sama). Data dan fail panitia tidak terjejas.')) return;
+  sibuk(true); toast('Mengemas kini dari GitHub… (±30 saat)',0);
+  google.script.run.withSuccessHandler(function(r){
+    sibuk(false);
+    toast('✅ Dikemas kini ke commit '+esc(r.commit)+' (versi '+r.versi+'). <a href="'+esc(PR.appUrl)+'" target="_top">Muat semula halaman</a>',0);
+  }).withFailureHandler(gagal).kemasKiniDariGitHub();
 }
 function muatSemulaPengguna(){toast('Memuat semula…',0);google.script.run.withSuccessHandler(function(u){lukisPengguna(u);toast('Senarai pengguna dikemas kini.');}).withFailureHandler(gagal).muatSemulaPengguna();}
 function pilihFailGambar(cb){

@@ -41,49 +41,37 @@ MyBidangScMath/
 ## Struktur repo
 
 ```
-src/                 kod projek Apps Script (dipush oleh clasp)
-  Code.gs            pelayan: peranan, folder, rekod, pengguna
+src/                 kod projek Apps Script
+  Code.gs            pelayan: peranan, folder, rekod, pengguna, kemas kini GitHub
   Index.html         antara muka utama
   Lihat.html         halaman eviden (kod QR)
   Logo.html          logo sekolah (data URI)
   appsscript.json    manifest: web app, akses DOMAIN, jalan sebagai pemilik
 tools/
   SalinFizik.gs      sekali guna: salin data sistem lama FAIL PANITIA FIZIK (tampal dalam projek LAMA sahaja)
-.clasp.json          ID projek Apps Script
-.github/workflows/deploy.yml   auto-deploy apabila src/ berubah
 ```
 
 ## Pemasangan pertama (sekali sahaja)
 
 1. Projek Apps Script: `1zFNKQc-Py5wlt7kEoZr9In7N1BuqW9jHzf_P0FR0FCMd24mq6QOuTMlY` (pemilik: `sekolah-3481-cm1@moe-dl.edu.my`).
-2. Jalankan fungsi `setup` sekali dari editor dan benarkan akses.
-3. **Deploy › New deployment › Web app** — Execute as: **Me**, Who has access: **Anyone within moe-dl.edu.my**.
-4. (Pilihan) Jalankan `kongsiSemuaEviden` supaya guru boleh membuka fail eviden.
+2. Tampal fail dalam `src/` ke editor Apps Script (Code, Index, Lihat, Logo, appsscript.json).
+3. Jalankan fungsi `setup` sekali dari editor dan benarkan akses.
+4. **Deploy › New deployment › Web app** — Execute as: **Me**, Who has access: **Anyone within moe-dl.edu.my**.
+5. (Pilihan) Jalankan `kongsiSemuaEviden` supaya guru boleh membuka fail eviden.
 
-## Auto-deploy dari GitHub
+## Kemas kini dari GitHub (tanpa clasp, tanpa terminal)
 
-Setiap push ke `main` yang mengubah `src/` akan menolak kod ke Apps Script dan mengemas kini deployment sedia ada (URL web app kekal sama).
+Sistem menarik kod terkini dari folder `src/` repo ini sendiri.
 
-Persediaan sekali:
+Persediaan sekali (akaun pemilik projek):
 
-1. Log masuk sebagai `sekolah-3481-cm1@moe-dl.edu.my`, buka <https://script.google.com/home/usersettings> dan **hidupkan Google Apps Script API**.
-2. Di komputer: `npm install -g @google/clasp@2.4.2` kemudian `clasp login` (pilih akaun sekolah-3481-cm1).
-3. Salin isi fail `~/.clasprc.json` (Windows: `C:\Users\<nama>\.clasprc.json`).
-4. GitHub repo › **Settings › Secrets and variables › Actions › New repository secret**:
-   - `CLASPRC_JSON` — isi fail `.clasprc.json`
-   - `DEPLOYMENT_ID` — dari Apps Script **Deploy › Manage deployments** (bermula `AKfycb…`)
-5. Tab **Actions › Deploy ke Apps Script › Run workflow** untuk ujian pertama.
+1. Buka <https://script.google.com/home/usersettings> dan **hidupkan Google Apps Script API**.
+2. Dalam editor Apps Script, jalankan fungsi `kemasKiniDariGitHub` sekali dan klik **Allow**.
 
-> `.clasprc.json` mengandungi token log masuk akaun sekolah. Simpan hanya sebagai GitHub Secret — jangan commit ke repo.
-
-## Kemas kini manual (tanpa GitHub Actions)
-
-```bash
-clasp push --force
-clasp deploy --deploymentId <DEPLOYMENT_ID> --description "kemas kini"
-```
-
-Atau tampal fail `src/` ke editor Apps Script, kemudian **Deploy › Manage deployments › ✏️ › New version › Deploy**.
+Selepas itu, setiap kali kod di GitHub berubah, Admin hanya perlu buka web app ›
+**⚙️ Urus Panitia & Pengguna › 🔄 Kemas kini sistem dari GitHub**.
+Kod projek diganti, versi baharu dibuat dan deployment web app dikemas kini (URL kekal sama).
+Data sheet dan fail Drive tidak terjejas.
 
 ## Tetapan dalam `src/Code.gs`
 
@@ -94,3 +82,5 @@ Atau tampal fail `src/` ke editor Apps Script, kemudian **Deploy › Manage depl
 | `TAHUN_LALAI` | Tahun dipaparkan apabila sistem dibuka |
 | `KONGSI` | Perkongsian fail eviden: `DOMAIN`, `ANYONE` atau `TIADA` |
 | `FAILS` | Senarai semak FAIL 3.1.2.1 – 3.1.2.4 |
+| `GITHUB_REPO`, `GITHUB_CAWANGAN` | Sumber kod untuk kemas kini dari GitHub |
+| `DEPLOYMENT_ID` | Deployment web app yang dikemas kini |
