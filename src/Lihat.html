@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f4f6f9;color:#1f2937;font-size:15px}
+  header{background:#1d4e89;color:#fff;padding:16px 18px}
+  header .k{font-size:12px;opacity:.85}
+  header h1{margin:4px 0 0;font-size:18px}
+  main{max-width:720px;margin:0 auto;padding:14px}
+  .kad{background:#fff;border:1px solid #d6dce5;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .fail{font-size:12.5px;color:#6b7280}
+  .item{font-size:17px;font-weight:700;margin:6px 0}
+  .st{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:12px;background:#e5e7eb}
+  .st.s3{background:#dcfce7;color:#15803d}.st.s2{background:#fef3c7;color:#b45309}.st.s1{background:#fee2e2;color:#b91c1c}
+  h2{font-size:14px;margin:0 0 8px;color:#1d4e89}
+  a.e{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #d6dce5;border-radius:8px;margin-bottom:8px;text-decoration:none;color:#1f2937;background:#fafbfc}
+  a.e:hover{border-color:#1d4e89}
+  a.e .i{font-size:22px}
+  a.e .n{font-weight:500;word-break:break-word}
+  a.e .m{font-size:12px;color:#6b7280}
+  .kosong{color:#6b7280;font-size:13.5px}
+  .ralat{color:#b91c1c}
+  footer{text-align:center;font-size:12px;color:#6b7280;padding:10px}
+  footer a{color:#1d4e89}
+  .cetak{display:block;width:100%;margin-top:4px;padding:11px;font:inherit;font-size:14px;font-weight:600;color:#fff;background:#1d4e89;border:none;border-radius:8px;cursor:pointer}
+  @media print{ .cetak,footer{display:none} body{background:#fff} .kad{border-color:#999} a.e{border-color:#999} }
+</style>
+</head>
+<body>
+<header style="display:flex;align-items:center;gap:12px">
+  <? if (logo) { ?><img src="<?!= logo ?>" alt="Logo" style="height:48px;background:#fff;border-radius:8px;padding:3px"><? } ?>
+  <div>
+  <div class="k"><?= sistem ?> · <?= sekolah ?></div>
+  <h1>Panitia <?= panitia ?> <?= tahun ?> · FAIL <?= kod ?></h1>
+  </div>
+</header>
+<main>
+<? if (ralat) { ?>
+  <div class="kad ralat">Ralat: <?= ralat ?><br><small style="color:#6b7280">Pastikan anda log masuk dengan ID DELIMa yang berdaftar bagi panitia ini.</small></div>
+<? } else { ?>
+  <div class="kad">
+    <div class="fail">FAIL <?= kod ?> — <?= tajuk ?></div>
+    <div class="item"><?= bil ?>. <?= nama ?></div>
+    <span class="st s<?= statusKod ?>">Pencapaian: <?= status ?></span>
+  </div>
+  <div class="kad">
+    <h2>Fail eviden (<?= fail.length ?>)</h2>
+    <? if (!fail.length) { ?><div class="kosong">Belum ada fail.</div><? } ?>
+    <? for (var i = 0; i < fail.length; i++) { var x = fail[i];
+         var ik = x.jenis === 'folder' ? '📁' : /pdf/.test(x.jenis) ? '📕' : /document|word/.test(x.jenis) ? '📄' : /sheet|excel/.test(x.jenis) ? '📊' : /image/.test(x.jenis) ? '🖼️' : '📎'; ?>
+      <a class="e" href="<?= x.url ?>" target="_blank"><span class="i"><?= ik ?></span><span><span class="n"><?= x.nama ?></span><br><span class="m">Kemas kini <?= x.tarikh ?></span></span></a>
+    <? } ?>
+  </div>
+  <div class="kad">
+    <h2>Pautan (<?= pautan.length ?>)</h2>
+    <? if (!pautan.length) { ?><div class="kosong">Belum ada pautan.</div><? } ?>
+    <? for (var j = 0; j < pautan.length; j++) { var p = pautan[j]; ?>
+      <a class="e" href="<?= p.url ?>" target="_blank"><span class="i">🔗</span><span><span class="n"><?= p.tajuk ?></span><br><span class="m"><?= p.pada ?></span></span></a>
+    <? } ?>
+  </div>
+  <button class="cetak" onclick="window.print()">📄 Cetak PDF</button>
+<? } ?>
+</main>
+<footer><a href="<?= appUrl ?>" target="_top">Buka <?= sistem ?></a></footer>
+</body>
+</html>
