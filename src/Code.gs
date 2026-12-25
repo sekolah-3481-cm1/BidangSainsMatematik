@@ -6,8 +6,8 @@
  *             dan akses "Sesiapa dalam moe-dl.edu.my", jadi e-mel pengguna dikenal pasti automatik.
  *
  * PERANAN (dibaca terus daripada sheet "Panitia Sains Matematik"):
- *   ADMIN          (sheet ADMIN)   : akses penuh semua panitia + menu Pengguna
- *   KETUA PANITIA  (sheet PANITIA) : lihat & sunting panitia sendiri sahaja
+ *   ADMIN          (sheet ADMIN)   : akses penuh semua panitia + tambah/edit/padam semua pengguna
+ *   KETUA PANITIA  (sheet PANITIA) : lihat & sunting panitia sendiri sahaja + tambah/edit/padam Guru panitianya
  *   GURU           (sheet GURU)    : lihat sahaja panitia bagi subjek sendiri
  *
  * STRUKTUR FOLDER:
@@ -185,6 +185,19 @@ function pengguna_(segar) {
   };
   try { c.put('pengguna', JSON.stringify(d), 120); } catch (e) {}
   return d;
+}
+
+/** Peranan lebih tinggi daripada Guru bagi satu e-mel: 'ADMIN', 'KETUA PANITIA' atau ''. */
+function perananTinggi_(d, email) {
+  email = em_(email);
+  if (!email) return '';
+  if (d.admin.some(x => x.email === email)) return 'ADMIN';
+  return d.panitia.some(x => x.email === email) ? 'KETUA PANITIA' : '';
+}
+/** Ketua Panitia hanya boleh mengurus akaun Guru. Akaun Admin dan Ketua Panitia diurus oleh Admin. */
+function pastikanAkaunGuru_(d, email) {
+  const t = perananTinggi_(d, email);
+  if (t) throw new Error(em_(email) + ' ialah akaun ' + t + '. Ketua Panitia hanya boleh mengurus akaun Guru; sila hubungi Admin.');
 }
 
 function senaraiPanitia_(d) { return unik_(d.panitia.map(x => x.panitia)); }
@@ -542,7 +555,8 @@ function muatNaikGambar(jenis, baris, nama, mime, base64) {
   const r = sh.getRange(baris, 1, 1, kepala.length).getValues()[0];
   const pr = profil_();
   const sendiri = em_(r[kepala.indexOf('EMAIL')]) === pr.email && !!pr.email;
-  const kpGuru = jenis === 'guru' && subjekGuru_(r[kepala.indexOf('SUBJEK')]).some(x => pr.sunting.indexOf(x) >= 0);
+  const kpGuru = jenis === 'guru' && subjekGuru_(r[kepala.indexOf('SUBJEK')]).some(x => pr.sunting.indexOf(x) >= 0) &&
+    !perananTinggi_(pengguna_(true), r[kepala.indexOf('EMAIL')]);
   if (!pr.admin && !sendiri && !kpGuru) throw new Error('Anda tiada akses untuk menukar gambar pengguna ini.');
   const file = simpanGambar_(r[kepala.indexOf('ID')], r[kepala.indexOf(jenis === 'panitia' ? 'KETUA PANITIA' : 'NAMA')], nama, mime, base64);
   tulisGambar_(sh, baris, kepala, file);
@@ -618,6 +632,8 @@ const MEDAN = {
 
 /**
  * Simpan satu rekod pengguna. baris = 0 untuk tambah baharu.
+ * Ketua Panitia: Guru dalam panitianya sahaja, bukan akaun Admin/Ketua Panitia. Admin: semua.
+ * Panitia boleh dibiarkan tanpa Ketua Panitia (nama dan e-mel kedua-duanya kosong).
  * idAsal digunakan untuk memastikan baris tidak berubah sejak dibuka.
  * Jika nama PANITIA ditukar: rekod senarai semak, subjek guru dan folder Drive turut dinamakan semula.
  */
@@ -627,12 +643,13 @@ function simpanPengguna(jenis, baris, idAsal, data) {
   const skop = skopGuru_(jenis); // null = Admin (tiada had); array = panitia Ketua Panitia
   data = Object.assign({}, data || {});
   if (skop) data.JAWATAN = 'GURU';
+  const tanpaKP = jenis === 'panitia' && !nm_(data['KETUA PANITIA']) && !em_(data.EMAIL);
   const bersih = {};
   m.medan.forEach(k => {
     bersih[k] = k === 'EMAIL' ? em_(data[k]) : k === 'SUBJEK' ? subjekGuru_(data[k]).join(', ') : nm_(data[k]);
-    if (!bersih[k]) throw new Error('Sila isi ' + k + '.');
+    if (!bersih[k] && !(tanpaKP && k !== 'PANITIA')) throw new Error('Sila isi ' + k + '.');
   });
-  if (!/^[^@\s]+@moe-dl\.edu\.my$/.test(bersih.EMAIL)) throw new Error('E-mel mesti ID DELIMa (…@moe-dl.edu.my).');
+  if (!tanpaKP && !/^[^@\s]+@moe-dl\.edu\.my$/.test(bersih.EMAIL)) throw new Error('E-mel mesti ID DELIMa (…@moe-dl.edu.my).');
   if (jenis === 'guru') {
     const ada = senaraiPanitia_(pengguna_(true));
     const salah = subjekGuru_(bersih.SUBJEK).filter(s => ada.indexOf(s) < 0);
@@ -669,6 +686,9 @@ function simpanPengguna(jenis, baris, idAsal, data) {
       }
     }
     if (jenis === 'guru' && skop) {
+      const d = pengguna_(true);
+      pastikanAkaunGuru_(d, bersih.EMAIL);
+      if (lama) pastikanAkaunGuru_(d, lama[kol('EMAIL')]);
       const lamaSub = lama ? subjekGuru_(lama[kol('SUBJEK')]) : [];
       if (lama && !lamaSub.some(x => skop.indexOf(x) >= 0) && !subjekGuru_(bersih.SUBJEK).some(x => skop.indexOf(x) >= 0))
         throw new Error('Guru ini bukan dalam panitia anda.');
@@ -690,6 +710,7 @@ function simpanPengguna(jenis, baris, idAsal, data) {
     while (row.length < kepala.length) row.push('');
     if (!lama) row[iId] = idBaru_(v.slice(1).map(r => r[iId]), m.awalan);
     m.medan.forEach(k => { row[kol(k)] = bersih[k]; });
+    if (tanpaKP && kepala.indexOf('GAMBAR') >= 0) row[kepala.indexOf('GAMBAR')] = '';
     sh.getRange(baris || sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
   });
   if (jenis === 'panitia' && namaLama && namaLama !== bersih.PANITIA) tukarNamaPanitia_(namaLama, bersih.PANITIA);
@@ -717,6 +738,7 @@ function padamPengguna(jenis, baris, idAsal) {
     }
     if (skop) {
       // Ketua Panitia: keluarkan guru daripada panitianya sahaja; padam baris jika tiada subjek lain.
+      pastikanAkaunGuru_(pengguna_(true), r[kepala.indexOf('EMAIL')]);
       const k = kepala.indexOf('SUBJEK');
       const sub = subjekGuru_(r[k]);
       if (!sub.some(x => skop.indexOf(x) >= 0)) throw new Error('Guru ini bukan dalam panitia anda.');
@@ -748,7 +770,7 @@ function getGuruUrus() {
   return {
     skop: skop, admin: pr.admin,
     guru: d.guru.filter(g => pr.admin || g.subjek.some(x => skop.indexOf(x) >= 0))
-      .map(g => Object.assign({}, g, { gambarUrl: urlGambar_(g.gambar) }))
+      .map(g => Object.assign({}, g, { gambarUrl: urlGambar_(g.gambar), kunci: pr.admin ? '' : perananTinggi_(d, g.email) }))
   };
 }
 

@@ -7,8 +7,8 @@ Web app Google Apps Script. Pengguna log masuk dengan **ID DELIMa** (`@moe-dl.ed
 
 | Peranan | Daftar dalam tab | Akses |
 |---|---|---|
-| **Admin** | `ADMIN` | Lihat & sunting semua panitia · urus Panitia, Guru, Admin · gambar pengguna |
-| **Ketua Panitia** | `PANITIA` | Lihat & sunting panitia sendiri · tambah/edit/padam guru panitia |
+| **Admin** | `ADMIN` | Lihat & sunting semua panitia · tambah/edit/padam semua pengguna (Ketua Panitia, Guru, Admin) dan panitia |
+| **Ketua Panitia** | `PANITIA` | Lihat & sunting panitia sendiri · tambah/edit/padam **Guru** panitianya sahaja (bukan akaun Ketua Panitia atau Admin) |
 | **Guru** | `GURU` | Lihat sahaja panitia bagi subjek sendiri |
 
 Pengguna dan peranan dibaca daripada Google Sheet **Panitia Sains Matematik**

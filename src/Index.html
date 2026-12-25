@@ -11,7 +11,7 @@
   header{background:var(--biru);color:#fff;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   header h1{margin:0;font-size:20px;letter-spacing:.3px}
   .jenama{display:flex;align-items:center;gap:12px}
-  .jenama .logo{height:54px;width:auto;background:#fff;border-radius:8px;padding:3px;flex:none}
+  .jenama .logo{height:76px;width:auto;background:#fff;border-radius:8px;padding:3px;flex:none}
   header .kecil{font-size:12px;opacity:.85;margin-top:2px}
   .profil{display:flex;align-items:center;gap:10px;font-size:12.5px}
   .profil .av{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#ffffff33;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #ffffff66}
@@ -147,7 +147,7 @@
     #cetak .ss .sm div{padding-top:34px}
     #cetak .ss .nota{font-size:8.5px;color:#555;margin-top:14px}
   }
-  @media (max-width:700px){.jenama .logo{height:42px}td.c{width:32px;padding:4px}.chip{max-width:180px}header{padding:12px}nav{padding:8px 12px}}
+  @media (max-width:700px){.jenama .logo{height:58px}td.c{width:32px;padding:4px}.chip{max-width:180px}header{padding:12px}nav{padding:8px 12px}}
 </style>
 </head>
 <body>
@@ -538,7 +538,7 @@ function lukisPengguna(u){
   var bilGuru=function(p){return u.guru.filter(function(g){return (g.subjek||[]).indexOf(p)>=0;}).length;};
   var tPanitia=kepala('Panitia',u.panitia.length,'panitia','Tambah Panitia')+
     '<table class="pg"><thead><tr><th>ID</th><th>Panitia</th><th>Gambar</th><th>Ketua Panitia</th><th>E-mel DELIMa</th><th>Guru</th><th style="width:150px"></th></tr></thead><tbody>'+
-    (u.panitia.length?u.panitia.map(function(x){return '<tr><td>'+esc(x.id)+'</td><td><b>'+esc(x.panitia)+'</b></td><td class="g">'+avatar(x.gambarUrl,x.nama)+'</td><td>'+esc(x.nama)+'</td><td>'+esc(x.email)+'</td><td style="text-align:center">'+bilGuru(x.panitia)+'</td>'+btn('panitia',x)+'</tr>';}).join(''):'<tr><td colspan="7" class="kosong">Belum ada panitia.</td></tr>')+'</tbody></table></div>';
+    (u.panitia.length?u.panitia.map(function(x){return '<tr><td>'+esc(x.id)+'</td><td><b>'+esc(x.panitia)+'</b></td><td class="g">'+avatar(x.gambarUrl,x.nama)+'</td><td>'+(x.nama?esc(x.nama)+' <button class="padamx" title="Keluarkan Ketua Panitia (panitia kekal)" onclick="buangKP('+x.baris+')">✕ KP</button>':'<i style="color:#b45309">Belum dilantik</i>')+'</td><td>'+esc(x.email)+'</td><td style="text-align:center">'+bilGuru(x.panitia)+'</td>'+btn('panitia',x)+'</tr>';}).join(''):'<tr><td colspan="7" class="kosong">Belum ada panitia.</td></tr>')+'</tbody></table></div>';
   var tGuru=kepala('Guru',u.guru.length,'guru','Tambah Guru')+
     '<table class="pg"><thead><tr><th>Gambar</th><th>ID</th><th>Nama</th><th>Subjek</th><th>Jawatan</th><th>E-mel DELIMa</th><th style="width:150px"></th></tr></thead><tbody>'+
     (u.guru.length?u.guru.map(function(x){return '<tr><td class="g">'+avatar(x.gambarUrl,x.nama)+'</td><td>'+esc(x.id)+'</td><td>'+esc(x.nama)+'</td><td>'+esc((x.subjek||[]).join(', '))+'</td><td>'+esc(x.jawatan)+'</td><td>'+esc(x.email)+'</td>'+btn('guru',x)+'</tr>';}).join(''):'<tr><td colspan="7" class="kosong">Belum ada guru.</td></tr>')+'</tbody></table></div>';
@@ -550,7 +550,7 @@ function lukisPengguna(u){
     '<div class="alat"><a class="btn" target="_blank" href="'+esc(u.sheetUrl)+'">📊 Buka sheet</a><a class="btn" target="_blank" href="'+esc(u.rootUrl)+'">📁 MyBidangScMath</a><a class="btn" target="_blank" href="'+esc(u.folderFailUrl)+'">📁 FAIL PANITIA</a><a class="btn" target="_blank" href="'+esc(u.folderGambarUrl)+'">🖼️ GAMBAR</a>'+
     '<button onclick="muatSemulaPengguna()">↻ Muat semula</button><button onclick="selaraskan()">🔐 Beri akses folder Drive ('+esc(T)+')</button><button class="utama" onclick="kemasKiniGitHub()">🔄 Kemas kini sistem dari GitHub</button></div>'+
     '<div class="sub" id="statusGH" style="margin:0 0 8px">Menyemak versi GitHub…</div>'+
-    '<div class="sub" style="margin:0">Peranan: <span class="peranan ADMIN">ADMIN</span> akses semua · <span class="peranan KP">KETUA PANITIA</span> lihat &amp; sunting panitia sendiri · <span class="peranan GURU">GURU</span> lihat panitia subjek sendiri.</div></div>'+
+    '<div class="sub" style="margin:0">Peranan: <span class="peranan ADMIN">ADMIN</span> akses semua, tambah/edit/padam semua pengguna · <span class="peranan KP">KETUA PANITIA</span> lihat &amp; sunting panitia sendiri, tambah/edit/padam Guru panitianya sahaja · <span class="peranan GURU">GURU</span> lihat panitia subjek sendiri.</div></div>'+
     tPanitia+tGuru+tAdmin;
   semakGitHub();
 }
@@ -568,10 +568,10 @@ function lukisGuruKP(u){
   var luar=function(g){return (g.subjek||[]).filter(function(x){return u.skop.indexOf(x)<0;});};
   document.getElementById('utama').innerHTML=
     '<div class="panel"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2 style="margin:0;flex:1">Guru Panitia '+esc(u.skop.join(', '))+' <span style="font-weight:400;color:#6b7280;font-size:13px">('+u.guru.length+')</span></h2><button class="utama" onclick="bukaBorang(\'guru\',0)">➕ Tambah Guru</button></div>'+
-    '<div class="sub">Guru yang didaftarkan di sini boleh log masuk dan <b>melihat</b> fail panitia anda (tanpa sunting). Padam hanya mengeluarkan guru daripada panitia anda; subjek lain guru itu kekal.</div>'+
+    '<div class="sub">Guru yang didaftarkan di sini boleh log masuk dan <b>melihat</b> fail panitia anda (tanpa sunting). Padam hanya mengeluarkan guru daripada panitia anda; subjek lain guru itu kekal. Akaun Ketua Panitia dan Admin hanya boleh diurus oleh Admin.</div>'+
     '<table class="pg"><thead><tr><th>Gambar</th><th>ID</th><th>Nama</th><th>Subjek</th><th>E-mel DELIMa</th><th style="width:150px"></th></tr></thead><tbody>'+
     (u.guru.length?u.guru.map(function(x){return '<tr><td class="g">'+avatar(x.gambarUrl,x.nama)+'</td><td>'+esc(x.id)+'</td><td>'+esc(x.nama)+'</td><td><b>'+esc(dalam(x).join(', '))+'</b>'+(luar(x).length?'<span style="color:#6b7280">, '+esc(luar(x).join(', '))+'</span>':'')+'</td><td>'+esc(x.email)+'</td>'+
-      '<td style="white-space:nowrap"><button onclick="bukaBorang(\'guru\','+x.baris+')">✎ Edit</button> <button title="Gambar" onclick="pilihGambar(\'guru\','+x.baris+')">📷</button> <button class="padamx" title="Keluarkan" onclick="padamRekod(\'guru\','+x.baris+')">🗑</button></td></tr>';}).join(''):'<tr><td colspan="6" class="kosong">Belum ada guru dalam panitia anda.</td></tr>')+
+      (x.kunci?'<td><span class="peranan '+kelasPeranan(x.kunci)+'">'+esc(x.kunci)+'</span><br><span style="font-size:11px;color:#6b7280">🔒 Diurus oleh Admin</span></td></tr>':'<td style="white-space:nowrap"><button onclick="bukaBorang(\'guru\','+x.baris+')">✎ Edit</button> <button title="Gambar" onclick="pilihGambar(\'guru\','+x.baris+')">📷</button> <button class="padamx" title="Keluarkan" onclick="padamRekod(\'guru\','+x.baris+')">🗑</button></td></tr>');}).join(''):'<tr><td colspan="6" class="kosong">Belum ada guru dalam panitia anda.</td></tr>')+
     '</tbody></table></div>';
 }
 
@@ -626,9 +626,10 @@ function hantarBorang(jenis,baris){
     if(k==='SUBJEK') data[k]=Array.prototype.map.call(document.querySelectorAll('.bSubjek:checked'),function(c){return c.value;}).join(', ');
     else data[k]=(document.getElementById('b_'+k.replace(' ','_'))||{}).value||'';
   });
-  var kurang=b.medan.filter(function(m){return !String(data[m[0]]).trim();}).map(function(m){return m[1];});
+  var tanpaKP=jenis==='panitia'&&x&&!data['KETUA PANITIA'].trim()&&!data.EMAIL.trim();
+  var kurang=b.medan.filter(function(m){return !String(data[m[0]]).trim()&&!(tanpaKP&&m[0]!=='PANITIA');}).map(function(m){return m[1];});
   if(kurang.length){toast('Sila isi: '+esc(kurang.join(', ')));return;}
-  if(!/^[^@\s]+@moe-dl\.edu\.my$/i.test(String(data.EMAIL).trim())){toast('E-mel mesti ID DELIMa (…@moe-dl.edu.my).');return;}
+  if(!tanpaKP&&!/^[^@\s]+@moe-dl\.edu\.my$/i.test(String(data.EMAIL).trim())){toast('E-mel mesti ID DELIMa (…@moe-dl.edu.my).');return;}
   var tukarNama=jenis==='panitia'&&x&&x.panitia!==String(data.PANITIA).trim().toUpperCase();
   if(tukarNama&&!confirm('Tukar nama panitia '+x.panitia+' kepada '+String(data.PANITIA).toUpperCase()+'?\n\nRekod senarai semak, subjek guru dan folder Drive akan dinamakan semula.')) return;
   document.getElementById('btnBorang').disabled=true; toast('Menyimpan…',0);
@@ -636,6 +637,14 @@ function hantarBorang(jenis,baris){
     tutup(); if(MODU==='kp') lukisGuruKP(u); else lukisPengguna(u); toast('✅ '+b.tajuk+' disimpan.'); segarProfil();
   }).withFailureHandler(function(e){gagal(e);var bt=document.getElementById('btnBorang');if(bt)bt.disabled=false;})
     .simpanPengguna(jenis,baris,x?x.id:null,data);
+}
+/** Admin: keluarkan Ketua Panitia tanpa memadam panitia, rekod atau guru. */
+function buangKP(baris){
+  var x=rekodU('panitia',baris); if(!x) return;
+  if(!confirm('Keluarkan '+x.nama+' sebagai Ketua Panitia '+x.panitia+'?\n\nPanitia, rekod senarai semak dan guru kekal. Lantik pengganti melalui butang Edit.')) return;
+  toast('Menyimpan…',0);
+  google.script.run.withSuccessHandler(function(u){lukisPengguna(u);toast('✅ Ketua Panitia '+esc(x.panitia)+' dikeluarkan.');segarProfil();}).withFailureHandler(gagal)
+    .simpanPengguna('panitia',baris,x.id,{PANITIA:x.panitia,'KETUA PANITIA':'',EMAIL:''});
 }
 function padamRekod(jenis,baris){
   var x=rekodU(jenis,baris); if(!x) return;
